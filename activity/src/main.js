@@ -30,7 +30,7 @@ app.innerHTML = `
             <div class="game-card__submission">
               <label for="connections-result">Paste your result</label>
               <textarea id="connections-result" class="game-card__result" rows="3"
-                placeholder="Paste your Connections share text here..." disabled></textarea>
+                placeholder="Paste your Connections share text here..."></textarea>
               <button class="game-card__submit" type="button" disabled>
                 Submit (coming soon)
               </button>
@@ -55,7 +55,7 @@ app.innerHTML = `
             <div class="game-card__submission">
               <label for="rngdle-result">Paste your result</label>
               <textarea id="rngdle-result" class="game-card__result" rows="3"
-                placeholder="Paste your RNGdle result text here..." disabled></textarea>
+                placeholder="Paste your RNGdle result text here..."></textarea>
               <button class="game-card__submit" type="button" disabled>
                 Submit (coming soon)
               </button>
@@ -137,7 +137,7 @@ const API_HEALTH_TIMEOUT_MS = 10_000;
 const discordSdk = new DiscordSDK(
   import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
-let discordReady = false;
+let discordReady = false; let discordAccessToken = "";
 
 document.querySelectorAll("a.game-link").forEach((link) => {
   link.addEventListener("click", async (event) => {
@@ -163,13 +163,42 @@ document.querySelectorAll("a.game-link").forEach((link) => {
 
 async function connectToDiscord() {
   try {
-    await discordSdk.ready();
-    discordReady = true;
-  } catch (error) {
-    console.error("Discord SDK connection failed:", error);
-    status.textContent = "Open this page as a Discord Activity to connect.";
-    return;
+  await discordSdk.ready();
+
+  const { code } = await discordSdk.commands.authorize({
+    client_id: import.meta.env.VITE_DISCORD_CLIENT_ID,
+    response_type: "code",
+    state: "",
+    prompt: "none",
+    scope: ["identify"],
+  });
+
+  const tokenResponse = await fetch("/api/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+
+  if (!tokenResponse.ok) {
+    throw new Error(`Token exchange failed with HTTP ${tokenResponse.status}.`);
   }
+
+  const tokenData = await tokenResponse.json();
+  if (typeof tokenData.access_token !== "string") {
+    throw new Error("The token response did not include an access token.");
+  }
+
+  await discordSdk.commands.authenticate({
+    access_token: tokenData.access_token,
+  });
+
+  discordAccessToken = tokenData.access_token;
+  discordReady = true;
+} catch (error) {
+  console.error("Discord authentication failed:", error);
+  status.textContent = "Discord authentication failed. Check the API and OAuth setup.";
+  return;
+}
 
   status.textContent = "Connected to Discord. Checking the API...";
 

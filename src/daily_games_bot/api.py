@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from daily_games_bot.parser import parse_connections
+
 load_dotenv()
 
 
@@ -16,9 +18,32 @@ app = FastAPI(title="Daily Games API")
 class OAuthCodeRequest(BaseModel):
     code: str = Field(min_length=1)
 
+class ConnectionsSubmission(BaseModel):
+    share_text: str = Field(min_length=1, max_length=2000)
+
 @app.get("/health")
 def health_check() -> dict[str, str]:
     return {"status": "ok"}
+
+@app.post("/api/preview/connections")
+def preview_connections(
+    payload: ConnectionsSubmission,
+) -> dict[str, int | str]:
+    result = parse_connections(payload.share_text)
+    if result is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Could not parse a Connections share."
+        )
+
+    game, puzzle_number, guesses = result
+    return{
+        "game": game,
+        "puzzle_number": puzzle_number,
+        "score": guesses,
+        "score_unit":"guesses",
+    }
+
 
 @app.post("/api/token")
 def exchange_discord_code(payload: OAuthCodeRequest) -> dict[str, str]:
