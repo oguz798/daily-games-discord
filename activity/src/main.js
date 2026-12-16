@@ -14,34 +14,80 @@ app.innerHTML = `
       <h2 id="games-heading">Daily puzzles</h2>
 
       <div class="game-grid">
-        <article class="game-card">
-          <h3>Connections</h3>
-          <p>Play the daily grouping puzzle.</p>
-          <a href="https://www.nytimes.com/games/connections"
-             target="_blank" rel="noopener noreferrer">Open Connections</a>
-        </article>
+        <details class="game-card" data-game="connections">
+          <summary class="game-card__summary">
+            <span class="game-card__art" aria-hidden="true">Co</span>
+            <span class="game-card__heading">
+              <span class="game-card__platform">Web puzzle</span>
+              <span class="game-card__title">Connections</span>
+            </span>
+            <span class="game-card__toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="game-card__content">
+            <p>Find four groups of related words.</p>
+            <a class="game-link" href="https://www.nytimes.com/games/connections"
+               target="_blank" rel="noopener noreferrer">Open Connections</a>
+          </div>
+        </details>
 
-        <article class="game-card">
-          <h3>RNGdle</h3>
-          <p>Play the daily RNGdle puzzle.</p>
-          <a href="https://www.rngdle.com/"
-             target="_blank" rel="noopener noreferrer">Open RNGdle</a>
-        </article>
+        <details class="game-card" data-game="rngdle">
+          <summary class="game-card__summary">
+            <span class="game-card__art" aria-hidden="true">R</span>
+            <span class="game-card__heading">
+              <span class="game-card__platform">Web puzzle</span>
+              <span class="game-card__title">RNGdle</span>
+            </span>
+            <span class="game-card__toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="game-card__content">
+            <p>Play the daily RNGdle puzzle.</p>
+            <a class="game-link" href="https://www.rngdle.com/"
+               target="_blank" rel="noopener noreferrer">Open RNGdle</a>
+          </div>
+        </details>
 
-        <article class="game-card">
-          <h3>Wordle</h3>
-          <p>Open this Discord app separately in your server.</p>
-        </article>
+        <details class="game-card" data-game="wordle">
+          <summary class="game-card__summary">
+            <span class="game-card__art" aria-hidden="true">W</span>
+            <span class="game-card__heading">
+              <span class="game-card__platform">Discord app</span>
+              <span class="game-card__title">Wordle</span>
+            </span>
+            <span class="game-card__toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="game-card__content">
+            <p>Open the Wordle app from your Discord server.</p>
+            <p class="game-card__note">Its results are shared back into the channel.</p>
+          </div>
+        </details>
 
-        <article class="game-card">
-          <h3>Daily Word Wheel</h3>
-          <p>Open this Discord app separately in your server.</p>
-        </article>
+        <details class="game-card" data-game="word-wheel">
+          <summary class="game-card__summary">
+            <span class="game-card__art" aria-hidden="true">DW</span>
+            <span class="game-card__heading">
+              <span class="game-card__platform">Discord app</span>
+              <span class="game-card__title">Daily Word Wheel</span>
+            </span>
+            <span class="game-card__toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="game-card__content">
+            <p>Open the Daily Word Wheel app from your Discord server.</p>
+          </div>
+        </details>
 
-        <article class="game-card">
-          <h3>Krillion</h3>
-          <p>Open this Discord app separately in your server.</p>
-        </article>
+        <details class="game-card" data-game="krillion">
+          <summary class="game-card__summary">
+            <span class="game-card__art" aria-hidden="true">K</span>
+            <span class="game-card__heading">
+              <span class="game-card__platform">Discord app</span>
+              <span class="game-card__title">Krillion</span>
+            </span>
+            <span class="game-card__toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="game-card__content">
+            <p>Open the Krillion app from your Discord server.</p>
+          </div>
+        </details>
       </div>
     </section>
   </main>
@@ -52,10 +98,34 @@ const API_HEALTH_TIMEOUT_MS = 10_000;
 const discordSdk = new DiscordSDK(
   import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
+let discordReady = false;
+
+document.querySelectorAll("a.game-link").forEach((link) => {
+  link.addEventListener("click", async (event) => {
+    if (!discordReady) {
+      return;
+    }
+
+    event.preventDefault();
+
+    try {
+      const result = await discordSdk.commands.openExternalLink({
+        url: link.href,
+      });
+      if (result.opened === false) {
+        status.textContent = "Discord did not open that game link.";
+      }
+    } catch (error) {
+      console.error("Could not open game link:", error);
+      status.textContent = "Could not open that game link from Discord.";
+    }
+  });
+});
 
 async function connectToDiscord() {
   try {
     await discordSdk.ready();
+    discordReady = true;
   } catch (error) {
     console.error("Discord SDK connection failed:", error);
     status.textContent = "Open this page as a Discord Activity to connect.";

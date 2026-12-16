@@ -20,6 +20,8 @@ from daily_games_bot.storage import DB_PATH, initialize_database, save_score
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
 WHEEL_APP_ID = 1414977398377545749
+MAX_WORDLE_REPORTS = 5
+MAX_WORDLE_REPORT_LENGTH = 1800
 
 if not TOKEN:
     raise RuntimeError("DISCORD_TOKEN is missing. Add it to the .env file.")
@@ -59,45 +61,107 @@ async def replay_wheel(ctx: commands.Context):
     await ctx.send("No recent Wheel app message found in this channel.")
 
 
-def log_wordle_message(message: discord.Message) -> None:
-    print(f"\nWordle message id={message.id} author_id={message.author.id}")
-    print(f"created_at={message.created_at.isoformat()}")
-    print(f"edited_at={message.edited_at!r}")
-    print(f"content={message.content!r}")
-    print(f"embed_count={len(message.embeds)}")
+def format_wordle_message(message: discord.Message) -> str:
+    lines = [
+        f"Wordle message id={message.id} author_id={message.author.id}",
+        f"created_at={message.created_at.isoformat()}",
+        f"edited_at={message.edited_at!r}",
+        f"content={message.content!r}",
+        f"embed_count={len(message.embeds)}",
+    ]
 
     for index, embed in enumerate(message.embeds, start=1):
-        print(f"embed[{index}].title={embed.title!r}")
-        print(f"embed[{index}].description={embed.description!r}")
-        print(
-            f"embed[{index}].fields={[(field.name, field.value) for field in embed.fields]!r}"
+        lines.extend(
+            [
+                f"embed[{index}].title={embed.title!r}",
+                f"embed[{index}].description={embed.description!r}",
+                f"embed[{index}].fields="
+                f"{[(field.name, field.value) for field in embed.fields]!r}",
+                f"embed[{index}].has_image={bool(getattr(embed.image, 'url', None))}",
+            ]
         )
-        print(f"embed[{index}].has_image={bool(getattr(embed.image, 'url', None))}")
 
-    print(
-        "attachments=",
-        [(item.filename, item.content_type, item.size) for item in message.attachments],
-    )
+    attachments = [
+        (item.filename, item.content_type, item.size) for item in message.attachments
+    ]
+    lines.append(f"attachments={attachments!r}")
+    return "\n".join(lines)
 
 
 @bot.command(name="inspectwordle")
 async def inspect_wordle_history(ctx: commands.Context):
-    if getattr(ctx.channel, "name", None) != "general":
-        print("Run !inspectwordle in general")
+    if not isinstance(ctx.author, discord.Member):
+        await ctx.reply("Run this command in a server channel.", mention_author=False)
         return
 
-    logged = 0
+    if not ctx.author.guild_permissions.manage_messages:
+        await ctx.reply(
+            "This inspection command is limited to moderators with Manage Messages.",
+            mention_author=False,
+        )
+        return
+
+    if getattr(ctx.channel, "name", None) != "general":
+        await ctx.reply("Run !inspectwordle in #general.", mention_author=False)
+        return
+
+    reports = []
     try:
         async for message in ctx.channel.history(limit=100):
             if not message.author.bot or message.author.name.casefold() != "wordle":
                 continue
 
-            log_wordle_message(message)
-            logged += 1
+            reports.append(format_wordle_message(message))
+            if len(reports) >= MAX_WORDLE_REPORTS:
+                break
     except discord.Forbidden:
-        print("Missing Read History permission in #general.")
+        await ctx.reply(
+            "I need Read Message History in #general to inspect Wordle messages.",
+            mention_author=False,
+        )
+        return
+    except discord.HTTPException as error:
+        await ctx.reply(
+            f"Discord couldn't read #general history (HTTP {error.status}).",
+            mention_author=False,
+        )
+        return
 
-    print(f"Logged {logged} recent Wordle messages.")
+    if not reports:
+        await ctx.reply(
+            "No recent Wordle messages found in #general.",
+            mention_author=False,
+        )
+        return
+
+    try:
+        for index, report in enumerate(reports, start=1):
+            if len(report) > MAX_WORDLE_REPORT_LENGTH:
+                report = (
+                    report[: MAX_WORDLE_REPORT_LENGTH - len("\n[truncated]")]
+                    + "\n[truncated]"
+                )
+            await ctx.author.send(
+                f"Wordle inspection {index}/{len(reports)}\n{report}",
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+    except discord.Forbidden:
+        await ctx.reply(
+            "I couldn't DM you. Enable direct messages from server members and try again.",
+            mention_author=False,
+        )
+        return
+    except discord.HTTPException as error:
+        await ctx.reply(
+            f"Discord couldn't deliver the diagnostic DM (HTTP {error.status}).",
+            mention_author=False,
+        )
+        return
+
+    await ctx.reply(
+        f"Sent {len(reports)} Wordle message report(s) to your DMs.",
+        mention_author=False,
+    )
 
 
 @bot.listen("on_message")
