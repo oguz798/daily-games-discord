@@ -59,6 +59,47 @@ async def replay_wheel(ctx: commands.Context):
     await ctx.send("No recent Wheel app message found in this channel.")
 
 
+def log_wordle_message(message: discord.Message) -> None:
+    print(f"\nWordle message id={message.id} author_id={message.author.id}")
+    print(f"created_at={message.created_at.isoformat()}")
+    print(f"edited_at={message.edited_at!r}")
+    print(f"content={message.content!r}")
+    print(f"embed_count={len(message.embeds)}")
+
+    for index, embed in enumerate(message.embeds, start=1):
+        print(f"embed[{index}].title={embed.title!r}")
+        print(f"embed[{index}].description={embed.description!r}")
+        print(
+            f"embed[{index}].fields={[(field.name, field.value) for field in embed.fields]!r}"
+        )
+        print(f"embed[{index}].has_image={bool(getattr(embed.image, 'url', None))}")
+
+    print(
+        "attachments=",
+        [(item.filename, item.content_type, item.size) for item in message.attachments],
+    )
+
+
+@bot.command(name="inspectwordle")
+async def inspect_wordle_history(ctx: commands.Context):
+    if getattr(ctx.channel, "name", None) != "general":
+        print("Run !inspectwordle in general")
+        return
+
+    logged = 0
+    try:
+        async for message in ctx.channel.history(limit=100):
+            if not message.author.bot or message.author.name.casefold() != "wordle":
+                continue
+
+            log_wordle_message(message)
+            logged += 1
+    except discord.Forbidden:
+        print("Missing Read History permission in #general.")
+
+    print(f"Logged {logged} recent Wordle messages.")
+
+
 @bot.listen("on_message")
 async def watch_wheel_messages(message: discord.Message):
     if message.author.id != WHEEL_APP_ID:
@@ -163,10 +204,7 @@ async def test_rngdle(ctx: commands.Context):
 
     roll, ep = result
     puzzle_date = (
-        ctx.message.created_at
-        .astimezone(ZoneInfo("Europe/London"))
-        .date()
-        .isoformat()
+        ctx.message.created_at.astimezone(ZoneInfo("Europe/London")).date().isoformat()
     )
 
     with closing(sqlite3.connect(DB_PATH)) as connection, connection:
@@ -181,9 +219,8 @@ async def test_rngdle(ctx: commands.Context):
             puzzle_date=puzzle_date,
         )
 
-    await ctx.send(
-        f"Saved RNGdle roll {roll} for {puzzle_date}: {ep:,} EP."
-    )
+    await ctx.send(f"Saved RNGdle roll {roll} for {puzzle_date}: {ep:,} EP.")
+
 
 @bot.command(name="testwheel")
 async def test_wheel(ctx: commands.Context):

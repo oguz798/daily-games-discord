@@ -4,9 +4,46 @@ import "./style.css";
 const app = document.querySelector("#app");
 
 app.innerHTML = `
-  <main>
-    <h1>Daily Games</h1>
-    <p id="status">Connecting to Discord...</p>
+  <main class="activity">
+    <header class="activity-header">
+      <h1>Daily Games</h1>
+      <p id="status" role="status">Connecting to Discord...</p>
+    </header>
+
+    <section class="games" aria-labelledby="games-heading">
+      <h2 id="games-heading">Daily puzzles</h2>
+
+      <div class="game-grid">
+        <article class="game-card">
+          <h3>Connections</h3>
+          <p>Play the daily grouping puzzle.</p>
+          <a href="https://www.nytimes.com/games/connections"
+             target="_blank" rel="noopener noreferrer">Open Connections</a>
+        </article>
+
+        <article class="game-card">
+          <h3>RNGdle</h3>
+          <p>Play the daily RNGdle puzzle.</p>
+          <a href="https://www.rngdle.com/"
+             target="_blank" rel="noopener noreferrer">Open RNGdle</a>
+        </article>
+
+        <article class="game-card">
+          <h3>Wordle</h3>
+          <p>Open this Discord app separately in your server.</p>
+        </article>
+
+        <article class="game-card">
+          <h3>Daily Word Wheel</h3>
+          <p>Open this Discord app separately in your server.</p>
+        </article>
+
+        <article class="game-card">
+          <h3>Krillion</h3>
+          <p>Open this Discord app separately in your server.</p>
+        </article>
+      </div>
+    </section>
   </main>
 `;
 
