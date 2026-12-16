@@ -196,7 +196,10 @@ async function connectToDiscord() {
   discordReady = true;
 } catch (error) {
   console.error("Discord authentication failed:", error);
-  status.textContent = "Discord authentication failed. Check the API and OAuth setup.";
+  status.textContent =
+  error instanceof Error
+    ? `Discord auth failed: ${error.message}`
+    : "Discord auth failed with an unknown error.";
   return;
 }
 
