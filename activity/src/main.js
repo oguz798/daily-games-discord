@@ -27,6 +27,15 @@ app.innerHTML = `
             <p>Find four groups of related words.</p>
             <a class="game-link" href="https://www.nytimes.com/games/connections"
                target="_blank" rel="noopener noreferrer">Open Connections</a>
+            <div class="game-card__submission">
+              <label for="connections-result">Paste your result</label>
+              <textarea id="connections-result" class="game-card__result" rows="3"
+                placeholder="Paste your Connections share text here..." disabled></textarea>
+              <button class="game-card__submit" type="button" disabled>
+                Submit (coming soon)
+              </button>
+              <p class="game-card__note">Preview only - nothing is sent or saved yet.</p>
+            </div>
           </div>
         </details>
 
@@ -43,6 +52,15 @@ app.innerHTML = `
             <p>Play the daily RNGdle puzzle.</p>
             <a class="game-link" href="https://www.rngdle.com/"
                target="_blank" rel="noopener noreferrer">Open RNGdle</a>
+            <div class="game-card__submission">
+              <label for="rngdle-result">Paste your result</label>
+              <textarea id="rngdle-result" class="game-card__result" rows="3"
+                placeholder="Paste your RNGdle result text here..." disabled></textarea>
+              <button class="game-card__submit" type="button" disabled>
+                Submit (coming soon)
+              </button>
+              <p class="game-card__note">Preview only - nothing is sent or saved yet.</p>
+            </div>
           </div>
         </details>
 
@@ -58,6 +76,9 @@ app.innerHTML = `
           <div class="game-card__content">
             <p>Open the Wordle app from your Discord server.</p>
             <p class="game-card__note">Its results are shared back into the channel.</p>
+            <p class="game-card__note">
+              Activity paste submission is not available yet for image-based results.
+            </p>
           </div>
         </details>
 
@@ -72,6 +93,15 @@ app.innerHTML = `
           </summary>
           <div class="game-card__content">
             <p>Open the Daily Word Wheel app from your Discord server.</p>
+            <div class="game-card__submission">
+              <label for="word-wheel-result">Paste your result</label>
+              <textarea id="word-wheel-result" class="game-card__result" rows="3"
+                placeholder="Paste your Daily Word Wheel result text here..." disabled></textarea>
+              <button class="game-card__submit" type="button" disabled>
+                Submit (coming soon)
+              </button>
+              <p class="game-card__note">Preview only - nothing is sent or saved yet.</p>
+            </div>
           </div>
         </details>
 
@@ -86,6 +116,15 @@ app.innerHTML = `
           </summary>
           <div class="game-card__content">
             <p>Open the Krillion app from your Discord server.</p>
+            <div class="game-card__submission">
+              <label for="krillion-result">Paste your result</label>
+              <textarea id="krillion-result" class="game-card__result" rows="3"
+                placeholder="Paste your Krillion result text here..." disabled></textarea>
+              <button class="game-card__submit" type="button" disabled>
+                Submit (coming soon)
+              </button>
+              <p class="game-card__note">Preview only - nothing is sent or saved yet.</p>
+            </div>
           </div>
         </details>
       </div>
