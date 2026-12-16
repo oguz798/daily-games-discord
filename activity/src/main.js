@@ -11,6 +11,7 @@ app.innerHTML = `
 `;
 
 const status = document.querySelector("#status");
+const API_HEALTH_TIMEOUT_MS = 10_000;
 const discordSdk = new DiscordSDK(
   import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
@@ -27,7 +28,9 @@ async function connectToDiscord() {
   status.textContent = "Connected to Discord. Checking the API...";
 
   try {
-    const response = await fetch("/health");
+    const response = await fetch("/health", {
+      signal: AbortSignal.timeout(API_HEALTH_TIMEOUT_MS),
+    });
     if (!response.ok) {
       throw new Error(`API health check failed with HTTP ${response.status}.`);
     }
@@ -40,7 +43,10 @@ async function connectToDiscord() {
     status.textContent = "Connected to Discord. API is healthy.";
   } catch (error) {
     console.error("API health check failed:", error);
-    status.textContent = "Connected to Discord, but the API health check failed.";
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    status.textContent = timedOut
+      ? "Connected to Discord, but the API health check timed out."
+      : "Connected to Discord, but the API health check failed.";
   }
 }
 
