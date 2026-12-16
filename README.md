@@ -5,7 +5,7 @@ A work-in-progress Discord bot for a friend group's daily puzzle scores. The pro
 ## Current status
 
 - The bot parses and stores Connections, Krillion, and RNGdle submissions, and reads Daily Word Wheel result messages.
-- The Activity currently tests the Discord Embedded App SDK connection.
+- The Activity tests the Discord Embedded App SDK connection and the API's same-origin `/health` endpoint.
 - The API currently provides a health check and Discord OAuth code exchange. Activity score submission and scoreboards are not implemented yet.
 
 ## Setup
