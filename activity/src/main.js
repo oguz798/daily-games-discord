@@ -32,9 +32,9 @@ app.innerHTML = `
               <textarea id="connections-result" class="game-card__result" rows="3"
                 placeholder="Paste your Connections share text here..."></textarea>
               <button class="game-card__submit" type="button" disabled>
-                Submit (coming soon)
+                Submit
               </button>
-              <p class="game-card__note">Preview only - nothing is sent or saved yet.</p>
+              <p class="game-card__note">Open the browser -> Play -> Copy and Paste results.</p>
             </div>
           </div>
         </details>
@@ -132,12 +132,18 @@ app.innerHTML = `
   </main>
 `;
 
+const connectionsResultTextarea = document.querySelector("#connections-result");
+const connectionsSubmitButton = document.querySelector(
+  '[data-game="connections"] .game-card__submit',
+);
+const connectionsNote = document.querySelector(
+  '[data-game="connections"] .game-card__note',
+);
 const status = document.querySelector("#status");
 const API_HEALTH_TIMEOUT_MS = 10_000;
-const discordSdk = new DiscordSDK(
-  import.meta.env.VITE_DISCORD_CLIENT_ID,
-);
-let discordReady = false; let discordAccessToken = "";
+const discordSdk = new DiscordSDK(import.meta.env.VITE_DISCORD_CLIENT_ID);
+let discordReady = false;
+let discordAccessToken = "";
 
 document.querySelectorAll("a.game-link").forEach((link) => {
   link.addEventListener("click", async (event) => {
@@ -161,47 +167,94 @@ document.querySelectorAll("a.game-link").forEach((link) => {
   });
 });
 
+connectionsSubmitButton.addEventListener("click", async () => {
+  const shareText = connectionsResultTextarea.value.trim();
+  if (!discordReady || !discordAccessToken) {
+    connectionsNote.textContent =
+      "Wait for Discord connection before submitting.";
+    return;
+  }
+  if (!shareText) {
+    connectionsNote.textContent = "Paste your Connections share text first.";
+    return;
+  }
+
+  connectionsSubmitButton.disabled = true;
+  connectionsNote.textContent = "Submitting your Connections result...";
+
+  try {
+    const response = await fetch("/api/scores/connections", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${discordAccessToken}`,
+      },
+      body: JSON.stringify({ share_text: shareText }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(
+        typeof data.detail === "string"
+          ? data.detail
+          : `Submission failed with HTTP ${response.status}.`,
+      );
+    }
+    connectionsNote.textContent = `Connections result submitted successfully! \n Puzzle number: ${data.puzzle_number}, Score: ${data.score}, Guesses: ${data.score_unit}`;
+  } catch (error) {
+    connectionsNote.textContent =
+      error instanceof Error
+        ? `Connections submission failed: ${error.message}`
+        : "Connections submission failed with an unknown error.";
+  } finally {
+    connectionsSubmitButton.disabled = false;
+  }
+});
 async function connectToDiscord() {
   try {
-  await discordSdk.ready();
+    await discordSdk.ready();
 
-  const { code } = await discordSdk.commands.authorize({
-    client_id: import.meta.env.VITE_DISCORD_CLIENT_ID,
-    response_type: "code",
-    state: "",
-    prompt: "none",
-    scope: ["identify"],
-  });
+    const { code } = await discordSdk.commands.authorize({
+      client_id: import.meta.env.VITE_DISCORD_CLIENT_ID,
+      response_type: "code",
+      state: "",
+      prompt: "none",
+      scope: ["identify"],
+    });
 
-  const tokenResponse = await fetch("/api/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
-  });
+    const tokenResponse = await fetch("/api/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
 
-  if (!tokenResponse.ok) {
-    throw new Error(`Token exchange failed with HTTP ${tokenResponse.status}.`);
+    if (!tokenResponse.ok) {
+      throw new Error(
+        `Token exchange failed with HTTP ${tokenResponse.status}.`,
+      );
+    }
+
+    const tokenData = await tokenResponse.json();
+    if (typeof tokenData.access_token !== "string") {
+      throw new Error("The token response did not include an access token.");
+    }
+
+    await discordSdk.commands.authenticate({
+      access_token: tokenData.access_token,
+    });
+
+    discordAccessToken = tokenData.access_token;
+    discordReady = true;
+    connectionsSubmitButton.disabled = false;
+    connectionsNote.textContent =
+      "Paste your Connections share text and submit it.";
+  } catch (error) {
+    console.error("Discord authentication failed:", error);
+    status.textContent =
+      error instanceof Error
+        ? `Discord auth failed: ${error.message}`
+        : "Discord auth failed with an unknown error.";
+    return;
   }
-
-  const tokenData = await tokenResponse.json();
-  if (typeof tokenData.access_token !== "string") {
-    throw new Error("The token response did not include an access token.");
-  }
-
-  await discordSdk.commands.authenticate({
-    access_token: tokenData.access_token,
-  });
-
-  discordAccessToken = tokenData.access_token;
-  discordReady = true;
-} catch (error) {
-  console.error("Discord authentication failed:", error);
-  status.textContent =
-  error instanceof Error
-    ? `Discord auth failed: ${error.message}`
-    : "Discord auth failed with an unknown error.";
-  return;
-}
 
   status.textContent = "Connected to Discord. Checking the API...";
 
